@@ -12,10 +12,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 
 
 @Composable
-fun Window01() {
+fun Window01(navController: NavController) {
     Column(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
         Text(text = stringResource(id = R.string.window01),
             fontWeight = FontWeight.Bold, color = Color.Gray,
@@ -26,7 +27,7 @@ fun Window01() {
 }
 
 @Composable
-fun Window02() {
+fun Window02(navController: NavController) {
     Column(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
         Text(text = stringResource(id = R.string.window02),
             fontWeight = FontWeight.Bold, color = Color.Gray,
@@ -37,7 +38,7 @@ fun Window02() {
 }
 
 @Composable
-fun Window03() {
+fun Window03(navController: NavController) {
     Column(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
         Text(text = stringResource(id = R.string.window03),
             fontWeight = FontWeight.Bold, color = Color.Gray,

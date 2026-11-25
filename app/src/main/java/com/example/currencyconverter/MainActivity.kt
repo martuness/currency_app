@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 fun MainProgram() {
     val navController = rememberNavController()
     Scaffold(
-        //bottomBar = { BottomNavigationBar(navController = navController, appItems = Destinations.toList) },
+        bottomBar = { BottomNavigationBar(navController = navController, appItems = Destino.toList) },
         content = { padding ->
             Box(modifier = Modifier.padding(padding)) {
                 AppNavigation(navController = navController)
@@ -63,7 +63,7 @@ fun MainProgram() {
 }
 
 
-@Composable
+/*@Composable
 fun AppNavigation(navController: NavHostController) {
     NavHost(navController, startDestination = Destinations.Window01.route) {
         composable(Destinations.Window01.route) {
@@ -75,5 +75,44 @@ fun AppNavigation(navController: NavHostController) {
         composable(Destinations.Window03.route) {
             Window03()
         }
+    }
+}*/
+
+@Composable
+fun BottomNavigationBar(navController: NavController, appItems: List<Destino>) {
+    BottomNavigation(backgroundColor = colorResource(id = R.color.purple_700),contentColor = Color.White) {
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentRoute = navBackStackEntry?.destination?.route
+        appItems.forEach { item ->
+            BottomNavigationItem(
+                icon = { Icon(painterResource(id = item.icon), contentDescription = item.title, tint=if(currentRoute == item.route) Color.White else Color.White.copy(.4F)) },
+                label = { Text(text = item.title, fontSize = 12.sp, color = if(currentRoute == item.route) Color.White else Color.White.copy(.4F)) },
+                selectedContentColor = Color.White,
+                unselectedContentColor = Color.White.copy(0.4f),
+                selected = currentRoute == item.route,
+                onClick = {
+                    navController.navigate(item.route) {
+                        navController.graph.startDestinationRoute?.let { route -> popUpTo(route) { saveState = true } }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            )
+        }
+    }
+}
+@Composable
+fun AppNavigation(navController: NavHostController) {
+    NavHost(navController, startDestination = Destino.Window01.route) {
+        composable(Destino.Window01.route) {
+            Window01(navController)
+        }
+        composable(Destino.Window02.route) {
+            Window02(navController)
+        }
+        composable(Destino.Window03.route) {
+            Window03(navController)
+        }
+
     }
 }
