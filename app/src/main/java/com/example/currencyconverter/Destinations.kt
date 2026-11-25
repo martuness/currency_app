@@ -1,6 +1,4 @@
-package com.example.currencyconverter.ui.theme
-
-import com.example.currencyconverter.R
+package com.example.currencyconverter
 
 sealed class Destinations(val route: String, val icon: Int, val title: String) {
     object Window01 : Destinations(route = "window01", icon = R.drawable.baseline_add_shopping_cart_24, title = "Window01")
