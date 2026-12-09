@@ -2,6 +2,15 @@ package com.example.currencyconverter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import android.content.Context
+import androidx.compose.runtime.*
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.compose.ui.platform.LocalContext
 
 
 @Composable
@@ -204,7 +214,55 @@ fun Window03(
         }
 
         Button(onClick = { }) {
-            Text("Actualizar")
+            val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+
+            var mensaje by remember { mutableStateOf("") }
+            var descargando by remember { mutableStateOf(false) }
+
+            Button(
+                onClick = {
+                    scope.launch {
+                        descargando = true
+
+                        mensaje = try {
+                            descargarCSV(context)
+                        } catch (e: Exception) {
+                            "Error al descargar el CSV"
+                        }
+
+                        descargando = false
+                    }
+                },
+                enabled = !descargando
+            ) {
+                Text(
+                    if (descargando) "Descargando..."
+                    else "Actualizar"
+                )
+            }
+
+            Text(text = mensaje)
         }
+    }
+}
+suspend fun descargarCSV(context: Context): String {
+    return withContext(Dispatchers.IO) {
+        val url = URL("https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/ead003.csv")
+
+        val conexion = url.openConnection()
+        conexion.connectTimeout = 10000
+        conexion.readTimeout = 10000
+
+        conexion.getInputStream().use { input ->
+            context.openFileOutput(
+                "tipos_cambio.csv",
+                Context.MODE_PRIVATE
+            ).use { output ->
+                input.copyTo(output)
+            }
+        }
+
+        "CSV descargado correctamente"
     }
 }
