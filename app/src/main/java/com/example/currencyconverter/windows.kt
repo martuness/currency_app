@@ -170,22 +170,59 @@ fun Window01(navController: NavController) {
 }
 
 
+
 @Composable
 fun Window02(navController: NavController) {
-    Column(modifier = Modifier.fillMaxSize()
-        .wrapContentSize(Alignment.Center)
-        .background(MaterialTheme.colorScheme.background)) {
-        Text(text = stringResource(id = R.string.window02),
+
+    val context = LocalContext.current
+    var contenidoCSV by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        val archivo = context.getFileStreamPath("tipos_cambio.csv")
+
+        if (archivo.exists()) {
+            contenidoCSV = archivo.readLines()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Text(
+            text = stringResource(id = R.string.window02),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center, fontSize = 18.sp
+            textAlign = TextAlign.Center,
+            fontSize = 18.sp
         )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        if (contenidoCSV.isEmpty()) {
+            Text(
+                text = "No hay datos CSV disponibles",
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        } else {
+            contenidoCSV.forEach { linea ->
+                Text(
+                    text = linea,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        }
     }
 }
 
 
-@Composable
+
+    @Composable
 fun Window03(
     navController: NavController,
     modoOscuro: Boolean,
