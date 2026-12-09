@@ -1,5 +1,10 @@
 package com.example.currencyconverter
-
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,21 +29,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 
+
 @Composable
 fun Window01(navController: NavController) {
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
 
+        // Título
         Text(
             text = "Conversor de divisas",
             fontWeight = FontWeight.Bold,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onBackground,
             fontSize = 24.sp
         )
 
@@ -48,7 +56,7 @@ fun Window01(navController: NavController) {
         Text(
             text = "Divisa de origen",
             fontSize = 16.sp,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.Start)
         )
 
@@ -57,7 +65,10 @@ fun Window01(navController: NavController) {
         OutlinedCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(55.dp)
+                .height(55.dp),
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -68,6 +79,7 @@ fun Window01(navController: NavController) {
                 Text(
                     text = "Euro (EUR)",
                     fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -81,7 +93,7 @@ fun Window01(navController: NavController) {
         Text(
             text = "Divisa de destino",
             fontSize = 16.sp,
-            color = Color.Gray,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.Start)
         )
 
@@ -90,7 +102,10 @@ fun Window01(navController: NavController) {
         OutlinedCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(55.dp)
+                .height(55.dp),
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -101,6 +116,7 @@ fun Window01(navController: NavController) {
                 Text(
                     text = "Dólar (USD)",
                     fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -110,12 +126,12 @@ fun Window01(navController: NavController) {
 
         Spacer(modifier = Modifier.height(40.dp))
 
-        // Resultado
+        // Resultado del cambio
         Text(
             text = "Resultado del cambio",
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(15.dp))
@@ -123,7 +139,10 @@ fun Window01(navController: NavController) {
         OutlinedCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(90.dp)
+                .height(90.dp),
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -133,7 +152,7 @@ fun Window01(navController: NavController) {
                     text = "0.86 USD",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -143,22 +162,49 @@ fun Window01(navController: NavController) {
 
 @Composable
 fun Window02(navController: NavController) {
-    Column(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
+    Column(modifier = Modifier.fillMaxSize()
+        .wrapContentSize(Alignment.Center)
+        .background(MaterialTheme.colorScheme.background)) {
         Text(text = stringResource(id = R.string.window02),
-            fontWeight = FontWeight.Bold, color = Color.Gray,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.CenterHorizontally),
             textAlign = TextAlign.Center, fontSize = 18.sp
         )
     }
 }
 
+
 @Composable
-fun Window03(navController: NavController) {
-    Column(modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
-        Text(text = stringResource(id = R.string.window03),
-            fontWeight = FontWeight.Bold, color = Color.Gray,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center, fontSize = 18.sp
-        )
+fun Window03(
+    navController: NavController,
+    modoOscuro: Boolean,
+    cambiarTema: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Modo oscuro",
+                color = MaterialTheme.colorScheme.onBackground
+            )
+
+            Checkbox(
+                checked = modoOscuro,
+                onCheckedChange = {
+                    cambiarTema()
+                }
+            )
+        }
+
+        Button(onClick = { }) {
+            Text("Actualizar")
+        }
     }
 }

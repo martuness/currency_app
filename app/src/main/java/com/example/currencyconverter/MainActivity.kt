@@ -18,7 +18,12 @@ import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -47,34 +52,72 @@ class MainActivity : ComponentActivity() {
 }
 
 
+
 @Composable
 fun MainProgram() {
+
     val navController = rememberNavController()
-    Scaffold(
-        bottomBar = { BottomNavigationBar(navController = navController, appItems = Destino.toList) },
-        content = { padding ->
+
+    var modoOscuro by remember { mutableStateOf(false) }
+
+    val colores = if (modoOscuro) {
+        darkColorScheme()
+    } else {
+        lightColorScheme()
+    }
+
+    MaterialTheme(colorScheme = colores) {
+        Scaffold(
+            bottomBar = {
+                BottomNavigationBar(
+                    navController = navController,
+                    appItems = Destino.toList
+                )
+            }
+        ) { padding ->
             Box(modifier = Modifier.padding(padding)) {
-                AppNavigation(navController = navController)
+                AppNavigation(
+                    navController = navController,
+                    modoOscuro = modoOscuro,
+                    cambiarTema = {
+                        modoOscuro = !modoOscuro
+                    }
+                )
             }
         }
-    )
+    }
 }
 
 
-/*@Composable
-fun AppNavigation(navController: NavHostController) {
-    NavHost(navController, startDestination = Destinations.Window01.route) {
-        composable(Destinations.Window01.route) {
-            Window01()
+
+@Composable
+fun AppNavigation(
+    navController: NavHostController,
+    modoOscuro: Boolean,
+    cambiarTema: () -> Unit
+) {
+    NavHost(
+        navController = navController,
+        startDestination = Destino.Window01.route
+    ) {
+        composable(Destino.Window01.route) {
+            Window01(navController)
         }
-        composable(Destinations.Window02.route) {
-            Window02()
+
+        composable(Destino.Window02.route) {
+            Window02(navController)
         }
-        composable(Destinations.Window03.route) {
-            Window03()
+
+        composable(Destino.Window03.route) {
+            Window03(
+                navController,
+                modoOscuro,
+                cambiarTema
+            )
         }
     }
-}*/
+}
+
 
 @Composable
 fun BottomNavigationBar(navController: NavController, appItems: List<Destino>) {
@@ -98,20 +141,5 @@ fun BottomNavigationBar(navController: NavController, appItems: List<Destino>) {
                 }
             )
         }
-    }
-}
-@Composable
-fun AppNavigation(navController: NavHostController) {
-    NavHost(navController, startDestination = Destino.Window01.route) {
-        composable(Destino.Window01.route) {
-            Window01(navController)
-        }
-        composable(Destino.Window02.route) {
-            Window02(navController)
-        }
-        composable(Destino.Window03.route) {
-            Window03(navController)
-        }
-
     }
 }
