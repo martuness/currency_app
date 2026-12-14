@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.ui.platform.LocalContext
-
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 
 @Composable
 fun Window01(navController: NavController) {
@@ -212,67 +214,6 @@ fun separarCSV(linea: String): List<String> {
     return resultado
 }
 
-fun leerTiposCambio(context: Context): List<TipoCambio> {
-
-    val archivo = context.getFileStreamPath("tipos_cambio.csv")
-
-    if (!archivo.exists()) return emptyList()
-
-    val lineas = archivo.readText(Charsets.ISO_8859_1)
-        .lines()
-        .filter { it.isNotBlank() }
-
-    val filas = lineas.map { separarCSV(it) }
-
-    if (filas.size <= 6) return emptyList()
-
-    val descripciones = filas[3]
-    val frecuencias = filas[5]
-
-    val resultado = mutableListOf<TipoCambio>()
-
-    resultado.add(TipoCambio("Euro (EUR)", "1"))
-
-    for (columna in 1 until descripciones.size) {
-
-        val frecuencia = frecuencias
-            .getOrNull(columna)
-            ?.uppercase()
-            ?: ""
-
-        // Solo monedas con cotización diaria
-        if (!frecuencia.contains("DIARIA") &&
-            !frecuencia.contains("DAILY")) {
-            continue
-        }
-
-        val nombre = descripciones[columna].trim()
-
-        if (nombre.isBlank()) continue
-
-        val valor = filas.drop(6)
-            .asReversed()
-            .firstNotNullOfOrNull { fila ->
-                val dato = fila.getOrNull(columna)
-                    ?.trim()
-                    ?.replace(" ", "")
-
-                if (dato != null && dato.toDoubleOrNull() != null) {
-                    dato
-                } else {
-                    null
-                }
-            }
-
-        if (valor != null) {
-            resultado.add(TipoCambio(nombre, valor))
-        }
-    }
-
-    return resultado
-}
-
-
 
 @Composable
 fun Window02(navController: NavController) {
@@ -283,16 +224,60 @@ fun Window02(navController: NavController) {
         mutableStateOf<List<Pair<String, String>>>(emptyList())
     }
 
-    var cargando by remember { mutableStateOf(true) }
+    var cargando by remember {
+        mutableStateOf(true)
+    }
 
+    // Selector para guardar el archivo CSV en el teléfono
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+
+        if (uri != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+
+                    val contenido = buildString {
+                        append("Moneda,Tipo de cambio\n")
+                        append("Euro,1\r\n")
+
+                        monedas.forEach { moneda ->
+                            append("${moneda.first},${moneda.second}\r\n")
+                        }
+                    }
+
+                    output.write(contenido.toByteArray(Charsets.UTF_8))
+                }
+
+                Toast.makeText(
+                    context,
+                    "CSV guardado correctamente",
+                    Toast.LENGTH_LONG
+                ).show()
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Error al guardar el archivo",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    // Leer el CSV descargado anteriormente
     LaunchedEffect(Unit) {
+
         monedas = withContext(Dispatchers.IO) {
+
             val archivo = context.getFileStreamPath("tipos_cambio.csv")
 
             if (archivo.exists()) {
+
                 archivo.readLines()
                     .drop(1)
                     .mapNotNull { linea ->
+
                         val datos = linea.split(",")
 
                         if (datos.size >= 3) {
@@ -301,6 +286,7 @@ fun Window02(navController: NavController) {
                             null
                         }
                     }
+
             } else {
                 emptyList()
             }
@@ -316,6 +302,7 @@ fun Window02(navController: NavController) {
             .padding(16.dp)
     ) {
 
+        // Título
         Text(
             text = stringResource(id = R.string.window02),
             fontWeight = FontWeight.Bold,
@@ -335,10 +322,13 @@ fun Window02(navController: NavController) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // Lista de monedas
         LazyColumn(
+            modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
+            // Euro
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -369,14 +359,25 @@ fun Window02(navController: NavController) {
                 }
             }
 
+            // Estado de carga
             if (cargando) {
+
                 item {
-                    Text("Cargando monedas...")
+                    Text(
+                        text = "Cargando monedas...",
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
+
             } else if (monedas.isEmpty()) {
+
                 item {
-                    Text("No hay datos disponibles. Descarga primero el CSV.")
+                    Text(
+                        text = "No hay datos disponibles. Descarga primero el CSV.",
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
+
             } else {
 
                 items(monedas) { moneda ->
@@ -390,6 +391,7 @@ fun Window02(navController: NavController) {
                             defaultElevation = 2.dp
                         )
                     ) {
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -415,8 +417,39 @@ fun Window02(navController: NavController) {
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Botón para guardar el CSV
+        Button(
+            onClick = {
+                if (monedas.isNotEmpty()) {
+                    launcher.launch("tipos_cambio.txt")
+                } else {
+                    Toast.makeText(
+                        context,
+                        "No hay monedas para guardar",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(55.dp)
+        ) {
+
+
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = "Descargar tipos de cambio",
+                fontSize = 16.sp
+            )
+        }
     }
 }
+
 
 
 
