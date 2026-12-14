@@ -39,45 +39,73 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import com.example.currencyconverter.ui.theme.leerMonedas
 import java.util.Locale
 import androidx.compose.ui.platform.LocalLocale
+import androidx.navigation.NavController
 
 
 @OptIn(ExperimentalMaterial3Api::class)
+
+
+
 @Composable
 fun Window01(navController: NavController) {
 
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
+    // Lista de monedas
     var monedas by remember {
         mutableStateOf<List<Pair<String, Double>>>(
             listOf("Euro (EUR)" to 1.0)
         )
     }
 
-    var monedaOrigen by remember { mutableStateOf("Euro (EUR)") }
-    var monedaDestino by remember { mutableStateOf("Euro (EUR)") }
+    // Monedas seleccionadas
+    var monedaOrigen by remember {
+        mutableStateOf("Euro (EUR)")
+    }
 
-    var cantidad by remember { mutableStateOf("1") }
-    var resultado by remember { mutableStateOf("") }
+    var monedaDestino by remember {
+        mutableStateOf("Euro (EUR)")
+    }
 
-    var desplegableOrigen by remember { mutableStateOf(false) }
-    var desplegableDestino by remember { mutableStateOf(false) }
+    // Cantidad y resultado
+    var cantidad by remember {
+        mutableStateOf("1")
+    }
 
-    var cargando by remember { mutableStateOf(true) }
+    var resultado by remember {
+        mutableStateOf("")
+    }
 
+    // Estado de los desplegables
+    var desplegableOrigen by remember {
+        mutableStateOf(false)
+    }
+
+    var desplegableDestino by remember {
+        mutableStateOf(false)
+    }
+
+    var cargando by remember {
+        mutableStateOf(true)
+    }
+
+    // Leer monedas desde Monedas.kt
     LaunchedEffect(Unit) {
+
         val datos = leerMonedas(context)
 
         monedas = listOf("Euro (EUR)" to 1.0) + datos
@@ -89,15 +117,26 @@ fun Window01(navController: NavController) {
         cargando = false
     }
 
+    // Obtener tipos de cambio seleccionados
+    val tasaOrigen = monedas.find {
+        it.first == monedaOrigen
+    }?.second ?: 0.0
+
+    val tasaDestino = monedas.find {
+        it.first == monedaDestino
+    }?.second ?: 0.0
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
+
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        // Título
         Text(
             text = "Conversor de divisas",
             fontSize = 24.sp,
@@ -107,6 +146,7 @@ fun Window01(navController: NavController) {
 
         Spacer(modifier = Modifier.height(25.dp))
 
+        // MONEDA DE ORIGEN
         Text(
             text = "Moneda de origen",
             fontWeight = FontWeight.Bold,
@@ -122,6 +162,7 @@ fun Window01(navController: NavController) {
                 desplegableOrigen = !desplegableOrigen
             }
         ) {
+
             OutlinedTextField(
                 value = monedaOrigen,
                 onValueChange = {},
@@ -131,6 +172,7 @@ fun Window01(navController: NavController) {
                         type = ExposedDropdownMenuAnchorType.PrimaryEditable
                     )
                     .fillMaxWidth(),
+
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(
                         expanded = desplegableOrigen
@@ -144,9 +186,13 @@ fun Window01(navController: NavController) {
                     desplegableOrigen = false
                 }
             ) {
+
                 monedas.forEach { moneda ->
+
                     DropdownMenuItem(
-                        text = { Text(moneda.first) },
+                        text = {
+                            Text(moneda.first)
+                        },
                         onClick = {
                             monedaOrigen = moneda.first
                             desplegableOrigen = false
@@ -159,6 +205,7 @@ fun Window01(navController: NavController) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // CANTIDAD
         Text(
             text = "Cantidad a convertir",
             fontWeight = FontWeight.Bold,
@@ -178,12 +225,15 @@ fun Window01(navController: NavController) {
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Decimal
             ),
-            label = { Text("Introduce una cantidad") },
+            label = {
+                Text("Introduce una cantidad")
+            },
             singleLine = true
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // MONEDA DE DESTINO
         Text(
             text = "Moneda de destino",
             fontWeight = FontWeight.Bold,
@@ -199,6 +249,7 @@ fun Window01(navController: NavController) {
                 desplegableDestino = !desplegableDestino
             }
         ) {
+
             OutlinedTextField(
                 value = monedaDestino,
                 onValueChange = {},
@@ -208,6 +259,7 @@ fun Window01(navController: NavController) {
                         type = ExposedDropdownMenuAnchorType.PrimaryEditable
                     )
                     .fillMaxWidth(),
+
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(
                         expanded = desplegableDestino
@@ -221,9 +273,13 @@ fun Window01(navController: NavController) {
                     desplegableDestino = false
                 }
             ) {
+
                 monedas.forEach { moneda ->
+
                     DropdownMenuItem(
-                        text = { Text(moneda.first) },
+                        text = {
+                            Text(moneda.first)
+                        },
                         onClick = {
                             monedaDestino = moneda.first
                             desplegableDestino = false
@@ -236,6 +292,7 @@ fun Window01(navController: NavController) {
 
         Spacer(modifier = Modifier.height(30.dp))
 
+        // BOTÓN CONVERTIR
         Button(
             onClick = {
 
@@ -243,24 +300,15 @@ fun Window01(navController: NavController) {
                     .replace(",", ".")
                     .toDoubleOrNull()
 
-                val cambioOrigen = monedas.find {
-                    it.first == monedaOrigen
-                }?.second
-
-                val cambioDestino = monedas.find {
-                    it.first == monedaDestino
-                }?.second
-
                 if (
                     valorCantidad != null &&
                     valorCantidad >= 0 &&
-                    cambioOrigen != null &&
-                    cambioDestino != null &&
-                    cambioOrigen > 0
+                    tasaOrigen > 0 &&
+                    tasaDestino > 0
                 ) {
 
                     val conversion =
-                        valorCantidad / cambioOrigen * cambioDestino
+                        valorCantidad / tasaOrigen * tasaDestino
 
                     resultado = String.format(
                         Locale.getDefault(),
@@ -269,6 +317,7 @@ fun Window01(navController: NavController) {
                     )
 
                 } else {
+
                     resultado = "Introduce una cantidad válida"
                 }
             },
@@ -277,15 +326,21 @@ fun Window01(navController: NavController) {
                 .height(55.dp),
             enabled = !cargando && monedas.isNotEmpty()
         ) {
-            Text("Convertir", fontSize = 18.sp)
+
+            Text(
+                text = "Convertir",
+                fontSize = 18.sp
+            )
         }
 
         Spacer(modifier = Modifier.height(25.dp))
 
+        // INDICADOR DE CARGA
         if (cargando) {
             CircularProgressIndicator()
         }
 
+        // RESULTADO DE LA CONVERSIÓN
         if (resultado.isNotEmpty()) {
 
             Card(
@@ -294,10 +349,12 @@ fun Window01(navController: NavController) {
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
             ) {
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
+
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
@@ -323,10 +380,146 @@ fun Window01(navController: NavController) {
                 }
             }
         }
+
+        // GRÁFICO DE BARRAS
+        if (
+            resultado.isNotEmpty() &&
+            tasaOrigen > 0 &&
+            tasaDestino > 0
+        ) {
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+
+                GraficoComparacion(
+                    monedaOrigen = monedaOrigen,
+                    monedaDestino = monedaDestino,
+                    tasaOrigen = tasaOrigen,
+                    tasaDestino = tasaDestino
+                )
+            }
+        }
     }
 }
 
 
+// GRÁFICO DE COMPARACIÓN DE MONEDAS
+@Composable
+fun GraficoComparacion(
+    monedaOrigen: String,
+    monedaDestino: String,
+    tasaOrigen: Double,
+    tasaDestino: Double
+) {
+
+    val maximo = maxOf(tasaOrigen, tasaDestino)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+
+        Text(
+            text = "Comparación de monedas",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Unidades de moneda por cada 1 EUR",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // BARRA DE MONEDA DE ORIGEN
+        Text(
+            text = monedaOrigen,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Text(
+            text = String.format(
+                LocalLocale.current.platformLocale,
+                "%.4f",
+                tasaOrigen
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(
+                        (tasaOrigen / maximo)
+                            .toFloat()
+                            .coerceIn(0f, 1f)
+                    )
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // BARRA DE MONEDA DE DESTINO
+        Text(
+            text = monedaDestino,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Text(
+            text = String.format(
+                LocalLocale.current.platformLocale,
+                "%.4f",
+                tasaDestino
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(
+                        (tasaDestino / maximo)
+                            .toFloat()
+                            .coerceIn(0f, 1f)
+                    )
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.tertiary)
+            )
+        }
+    }
+}
 
 @Composable
 fun Window02(navController: NavController) {
