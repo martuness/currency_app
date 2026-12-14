@@ -44,175 +44,288 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.currencyconverter.ui.theme.leerMonedas
+import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Window01(navController: NavController) {
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var monedas by remember {
+        mutableStateOf<List<Pair<String, Double>>>(
+            listOf("Euro (EUR)" to 1.0)
+        )
+    }
+
+    var monedaOrigen by remember { mutableStateOf("Euro (EUR)") }
+    var monedaDestino by remember { mutableStateOf("Euro (EUR)") }
+
+    var cantidad by remember { mutableStateOf("1") }
+    var resultado by remember { mutableStateOf("") }
+
+    var desplegableOrigen by remember { mutableStateOf(false) }
+    var desplegableDestino by remember { mutableStateOf(false) }
+
+    var cargando by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        val datos = leerMonedas(context)
+
+        monedas = listOf("Euro (EUR)" to 1.0) + datos
+
+        if (monedas.size > 1) {
+            monedaDestino = monedas[1].first
+        }
+
+        cargando = false
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        // Título
         Text(
             text = "Conversor de divisas",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 24.sp
+            color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(25.dp))
 
-        // Divisa de origen
         Text(
-            text = "Divisa de origen",
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.align(Alignment.Start)
+            text = "Moneda de origen",
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Start),
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedCard(
+        ExposedDropdownMenuBox(
+            expanded = desplegableOrigen,
+            onExpandedChange = {
+                desplegableOrigen = !desplegableOrigen
+            }
+        ) {
+            OutlinedTextField(
+                value = monedaOrigen,
+                onValueChange = {},
+                readOnly = true,
+                modifier = Modifier
+                    .menuAnchor(
+                        type = ExposedDropdownMenuAnchorType.PrimaryEditable
+                    )
+                    .fillMaxWidth(),
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(
+                        expanded = desplegableOrigen
+                    )
+                }
+            )
+
+            ExposedDropdownMenu(
+                expanded = desplegableOrigen,
+                onDismissRequest = {
+                    desplegableOrigen = false
+                }
+            ) {
+                monedas.forEach { moneda ->
+                    DropdownMenuItem(
+                        text = { Text(moneda.first) },
+                        onClick = {
+                            monedaOrigen = moneda.first
+                            desplegableOrigen = false
+                            resultado = ""
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Cantidad a convertir",
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Start),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = cantidad,
+            onValueChange = {
+                cantidad = it
+                resultado = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal
+            ),
+            label = { Text("Introduce una cantidad") },
+            singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Moneda de destino",
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Start),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ExposedDropdownMenuBox(
+            expanded = desplegableDestino,
+            onExpandedChange = {
+                desplegableDestino = !desplegableDestino
+            }
+        ) {
+            OutlinedTextField(
+                value = monedaDestino,
+                onValueChange = {},
+                readOnly = true,
+                modifier = Modifier
+                    .menuAnchor(
+                        type = ExposedDropdownMenuAnchorType.PrimaryEditable
+                    )
+                    .fillMaxWidth(),
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(
+                        expanded = desplegableDestino
+                    )
+                }
+            )
+
+            ExposedDropdownMenu(
+                expanded = desplegableDestino,
+                onDismissRequest = {
+                    desplegableDestino = false
+                }
+            ) {
+                monedas.forEach { moneda ->
+                    DropdownMenuItem(
+                        text = { Text(moneda.first) },
+                        onClick = {
+                            monedaDestino = moneda.first
+                            desplegableDestino = false
+                            resultado = ""
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Button(
+            onClick = {
+
+                val valorCantidad = cantidad
+                    .replace(",", ".")
+                    .toDoubleOrNull()
+
+                val cambioOrigen = monedas.find {
+                    it.first == monedaOrigen
+                }?.second
+
+                val cambioDestino = monedas.find {
+                    it.first == monedaDestino
+                }?.second
+
+                if (
+                    valorCantidad != null &&
+                    valorCantidad >= 0 &&
+                    cambioOrigen != null &&
+                    cambioDestino != null &&
+                    cambioOrigen > 0
+                ) {
+
+                    val conversion =
+                        valorCantidad / cambioOrigen * cambioDestino
+
+                    resultado = String.format(
+                        Locale.getDefault(),
+                        "%.4f",
+                        conversion
+                    )
+
+                } else {
+                    resultado = "Introduce una cantidad válida"
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(55.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+            enabled = !cargando && monedas.isNotEmpty()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Euro (EUR)",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-
-
-            }
+            Text("Convertir", fontSize = 18.sp)
         }
 
         Spacer(modifier = Modifier.height(25.dp))
 
-        // Divisa de destino
-        Text(
-            text = "Divisa de destino",
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.align(Alignment.Start)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(55.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Dólar (USD)",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-
-
-            }
+        if (cargando) {
+            CircularProgressIndicator()
         }
 
-        Spacer(modifier = Modifier.height(40.dp))
+        if (resultado.isNotEmpty()) {
 
-        // Resultado del cambio
-        Text(
-            text = "Resultado del cambio",
-            fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        Spacer(modifier = Modifier.height(15.dp))
-
-        OutlinedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(90.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "0.86 USD",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
                 )
-            }
-        }
-    }
-}
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
+                    Text(
+                        text = "Resultado de la conversión",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
 
-data class TipoCambio(
-    val moneda: String,
-    val valor: String
-)
+                    Spacer(modifier = Modifier.height(10.dp))
 
-fun separarCSV(linea: String): List<String> {
-    val resultado = mutableListOf<String>()
-    val campo = StringBuilder()
-    var comillas = false
-    var i = 0
+                    Text(
+                        text = resultado,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
 
-    while (i < linea.length) {
-        val caracter = linea[i]
-
-        when {
-            caracter == '"' -> {
-                if (comillas && i + 1 < linea.length &&
-                    linea[i + 1] == '"') {
-                    campo.append('"')
-                    i++
-                } else {
-                    comillas = !comillas
+                    Text(
+                        text = monedaDestino,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 }
             }
-
-            caracter == ',' && !comillas -> {
-                resultado.add(campo.toString())
-                campo.clear()
-            }
-
-            else -> campo.append(caracter)
         }
-        i++
     }
-
-    resultado.add(campo.toString())
-    return resultado
 }
+
 
 
 @Composable
@@ -221,28 +334,29 @@ fun Window02(navController: NavController) {
     val context = LocalContext.current
 
     var monedas by remember {
-        mutableStateOf<List<Pair<String, String>>>(emptyList())
+        mutableStateOf<List<Pair<String, Double>>>(emptyList())
     }
 
-    var cargando by remember {
-        mutableStateOf(true)
-    }
+    var cargando by remember { mutableStateOf(true) }
 
-    // Selector para guardar el archivo CSV en el teléfono
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
 
         if (uri != null) {
+
             try {
+
                 context.contentResolver.openOutputStream(uri)?.use { output ->
 
                     val contenido = buildString {
-                        append("Moneda,Tipo de cambio\n")
-                        append("Euro,1\r\n")
+
+                        append("TIPOS DE CAMBIO RESPECTO AL EURO\n")
+                        append("================================\n\n")
+                        append("Euro (EUR) : 1.0000\n\n")
 
                         monedas.forEach { moneda ->
-                            append("${moneda.first},${moneda.second}\r\n")
+                            append("${moneda.first} : ${moneda.second}\n")
                         }
                     }
 
@@ -251,11 +365,12 @@ fun Window02(navController: NavController) {
 
                 Toast.makeText(
                     context,
-                    "CSV guardado correctamente",
+                    "Archivo guardado correctamente",
                     Toast.LENGTH_LONG
                 ).show()
 
             } catch (e: Exception) {
+
                 Toast.makeText(
                     context,
                     "Error al guardar el archivo",
@@ -265,31 +380,10 @@ fun Window02(navController: NavController) {
         }
     }
 
-    // Leer el CSV descargado anteriormente
     LaunchedEffect(Unit) {
 
         monedas = withContext(Dispatchers.IO) {
-
-            val archivo = context.getFileStreamPath("tipos_cambio.csv")
-
-            if (archivo.exists()) {
-
-                archivo.readLines()
-                    .drop(1)
-                    .mapNotNull { linea ->
-
-                        val datos = linea.split(",")
-
-                        if (datos.size >= 3) {
-                            datos[1].trim() to datos[2].trim()
-                        } else {
-                            null
-                        }
-                    }
-
-            } else {
-                emptyList()
-            }
+            listOf("Euro (EUR)" to 1.0) + leerMonedas(context)
         }
 
         cargando = false
@@ -302,78 +396,44 @@ fun Window02(navController: NavController) {
             .padding(16.dp)
     ) {
 
-        // Título
         Text(
-            text = stringResource(id = R.string.window02),
+            text = "Tipos de cambio",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            textAlign = TextAlign.Center,
-            fontSize = 22.sp
+            color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "Tipos de cambio respecto al euro",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Lista de monedas
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
-            // Euro
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Euro (EUR)",
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Text(
-                            text = "1,0000",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-
-            // Estado de carga
             if (cargando) {
 
                 item {
-                    Text(
-                        text = "Cargando monedas...",
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
 
             } else if (monedas.isEmpty()) {
 
                 item {
                     Text(
-                        text = "No hay datos disponibles. Descarga primero el CSV.",
+                        text = "No hay datos disponibles. Descarga primero los tipos de cambio.",
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
@@ -385,10 +445,7 @@ fun Window02(navController: NavController) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = 2.dp
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     ) {
 
@@ -402,13 +459,16 @@ fun Window02(navController: NavController) {
 
                             Text(
                                 text = moneda.first,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             Text(
-                                text = moneda.second,
-                                fontSize = 18.sp,
+                                text = String.format(
+                                    LocalLocale.current.platformLocale,
+                                    "%.4f",
+                                    moneda.second
+                                ),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -418,9 +478,8 @@ fun Window02(navController: NavController) {
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(15.dp))
 
-        // Botón para guardar el CSV
         Button(
             onClick = {
                 if (monedas.isNotEmpty()) {
@@ -428,17 +487,16 @@ fun Window02(navController: NavController) {
                 } else {
                     Toast.makeText(
                         context,
-                        "No hay monedas para guardar",
+                        "No hay datos para guardar",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(55.dp)
+                .height(55.dp),
+            enabled = !cargando
         ) {
-
-
 
             Spacer(modifier = Modifier.width(8.dp))
 
@@ -449,7 +507,6 @@ fun Window02(navController: NavController) {
         }
     }
 }
-
 
 
 
