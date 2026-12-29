@@ -4,16 +4,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import android.content.Context
 import androidx.compose.runtime.*
-import androidx.compose.material3.*
-import androidx.compose.foundation.layout.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import kotlinx.coroutines.withContext
 import java.net.URL
-import androidx.compose.runtime.*
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,21 +20,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,6 +42,7 @@ import com.example.currencyconverter.ui.theme.leerMonedas
 import java.util.Locale
 import androidx.compose.ui.platform.LocalLocale
 import androidx.navigation.NavController
+import java.util.Date
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -521,8 +510,13 @@ fun GraficoComparacion(
     }
 }
 
+
+
+
+
+
 @Composable
-fun Window02(navController: NavController) {
+fun Window02(navController: NavController, format: Unit.(Any) -> String) {
 
     val context = LocalContext.current
 
@@ -531,6 +525,10 @@ fun Window02(navController: NavController) {
     }
 
     var cargando by remember { mutableStateOf(true) }
+
+    var fechaDescarga by remember {
+        mutableStateOf("Sin descargar")
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
@@ -573,11 +571,25 @@ fun Window02(navController: NavController) {
         }
     }
 
+    // Cargar monedas y fecha del CSV
     LaunchedEffect(Unit) {
 
-        monedas = withContext(Dispatchers.IO) {
-            listOf("Euro (EUR)" to 1.0) + leerMonedas(context)
+        val archivo = context.getFileStreamPath("tipos_cambio.csv")
+
+        if (archivo.exists()) {
+
+            val formato = java.text.SimpleDateFormat(
+                "dd/MM/yyyy HH:mm",
+                Locale.getDefault()
+            )
+
+            fechaDescarga = formato.format(
+                java.util.Date(archivo.lastModified())
+            )
         }
+
+        monedas = listOf("Euro (EUR)" to 1.0) +
+                leerMonedas(context)
 
         cargando = false
     }
@@ -589,12 +601,38 @@ fun Window02(navController: NavController) {
             .padding(16.dp)
     ) {
 
-        Text(
-            text = "Tipos de cambio",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
+        // TÍTULO Y FECHA DE DESCARGA
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                text = "Tipos de cambio",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Column(
+                horizontalAlignment = Alignment.End
+            ) {
+
+                Text(
+                    text = "Última descarga",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text(
+                    text = fechaDescarga,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -606,6 +644,7 @@ fun Window02(navController: NavController) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // LISTA DE MONEDAS
         LazyColumn(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -673,6 +712,7 @@ fun Window02(navController: NavController) {
 
         Spacer(modifier = Modifier.height(15.dp))
 
+        // BOTÓN PARA GUARDAR
         Button(
             onClick = {
                 if (monedas.isNotEmpty()) {
@@ -691,6 +731,7 @@ fun Window02(navController: NavController) {
             enabled = !cargando
         ) {
 
+
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
@@ -701,7 +742,10 @@ fun Window02(navController: NavController) {
     }
 }
 
-
+@Composable
+fun SimpleDateFormat(x0: String, x1: Locale) {
+    TODO("Not yet implemented")
+}
 
 
 @Composable

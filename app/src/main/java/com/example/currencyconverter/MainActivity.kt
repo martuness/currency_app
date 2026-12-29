@@ -17,7 +17,6 @@ import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
@@ -107,7 +106,7 @@ fun AppNavigation(
         }
 
         composable(Destino.Window02.route) {
-            Window02(navController)
+            Window02(navController,)
         }
 
         composable(Destino.Window03.route) {
