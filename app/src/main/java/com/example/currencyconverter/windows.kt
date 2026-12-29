@@ -3,6 +3,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -515,8 +517,20 @@ fun GraficoComparacion(
 
 
 
+
+@RequiresApi(Build.VERSION_CODES.O)
+fun obtenerFechaDescarga(milisegundos: Long): String {
+    val fecha = java.time.Instant.ofEpochMilli(milisegundos)
+        .atZone(java.time.ZoneId.systemDefault())
+
+    return fecha.format(
+        java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+    )
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun Window02(navController: NavController, format: Unit.(Any) -> String) {
+fun Window02(navController: NavController) {
 
     val context = LocalContext.current
 
@@ -524,7 +538,9 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
         mutableStateOf<List<Pair<String, Double>>>(emptyList())
     }
 
-    var cargando by remember { mutableStateOf(true) }
+    var cargando by remember {
+        mutableStateOf(true)
+    }
 
     var fechaDescarga by remember {
         mutableStateOf("Sin descargar")
@@ -571,20 +587,15 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
         }
     }
 
-    // Cargar monedas y fecha del CSV
+    // CARGAR DATOS Y FECHA DEL CSV
     LaunchedEffect(Unit) {
 
         val archivo = context.getFileStreamPath("tipos_cambio.csv")
 
         if (archivo.exists()) {
 
-            val formato = java.text.SimpleDateFormat(
-                "dd/MM/yyyy HH:mm",
-                Locale.getDefault()
-            )
-
-            fechaDescarga = formato.format(
-                java.util.Date(archivo.lastModified())
+            fechaDescarga = obtenerFechaDescarga(
+                archivo.lastModified()
             )
         }
 
@@ -601,7 +612,7 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
             .padding(16.dp)
     ) {
 
-        // TÍTULO Y FECHA DE DESCARGA
+        // TÍTULO Y FECHA
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -712,12 +723,16 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
 
         Spacer(modifier = Modifier.height(15.dp))
 
-        // BOTÓN PARA GUARDAR
+        // BOTÓN PARA GUARDAR LOS DATOS
         Button(
             onClick = {
+
                 if (monedas.isNotEmpty()) {
+
                     launcher.launch("tipos_cambio.txt")
+
                 } else {
+
                     Toast.makeText(
                         context,
                         "No hay datos para guardar",
@@ -731,7 +746,6 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
             enabled = !cargando
         ) {
 
-
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
@@ -740,11 +754,6 @@ fun Window02(navController: NavController, format: Unit.(Any) -> String) {
             )
         }
     }
-}
-
-@Composable
-fun SimpleDateFormat(x0: String, x1: Locale) {
-    TODO("Not yet implemented")
 }
 
 
